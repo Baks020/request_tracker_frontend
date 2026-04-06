@@ -1,0 +1,6 @@
+Django>=4.2,<5.0
+psycopg2-binary>=2.9         # PostgreSQL adapter (prod)
+whitenoise>=6.6              # static files in production
+python-decouple>=3.8         # clean .env loading (optional, recommended)
+requests
+python-dotenv

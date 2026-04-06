@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}#{{ ticket.id }} {{ ticket.Subject }} — Request Tracker{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item">
+      <a href="{% url 'tickets:ticket_list' %}">Tickets</a>
+    </li>
+    <li class="breadcrumb-item active">#{{ ticket.id }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+
+  <!-- LEFT -->
+  <div class="col-12 col-lg-8">
+
+    <!-- Ticket Header -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-white d-flex justify-content-between">
+        <div>
+          <h1 class="h5 fw-bold mb-1">{{ ticket.Subject }}</h1>
+          <span class="text-muted small">
+            #{{ ticket.id }} opened {{ ticket.Created }}
+            by <strong>{{ ticket.Creator }}</strong>
+          </span>
+        </div>
+        <div class="d-flex gap-2">
+          <span class="badge bg-secondary">{{ ticket.Status }}</span>
+          <span class="badge bg-info text-dark">{{ ticket.Priority }}</span>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <p style="white-space: pre-wrap;">
+          {{ ticket.Content }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Activity -->
+    <h6 class="fw-semibold text-muted text-uppercase small mb-3">
+      <i class="bi bi-chat-dots me-1"></i>Activity
+    </h6>
+
+    {% for txn in ticket.Transactions %}
+      <div class="card mb-3 shadow-sm">
+        <div class="card-header bg-transparent small">
+          <strong>{{ txn.Creator }}</strong>
+          <span class="text-muted ms-2">{{ txn.Created }}</span>
+        </div>
+        <div class="card-body py-2">
+          <p class="mb-0 small" style="white-space: pre-wrap;">
+            {{ txn.Content }}
+          </p>
+        </div>
+      </div>
+    {% empty %}
+      <div class="text-muted small text-center py-3">
+        No activity found.
+      </div>
+    {% endfor %}
+
+    <!-- Add Comment -->
+    {% if not request.user.userprofile.is_support or (request.user.userprofile.is_support and ticket.Owner == request.user.email) %}
+    <div class="card shadow-sm mt-4">
+      <div class="card-header bg-white fw-semibold small">
+        <i class="bi bi-reply me-1 text-primary"></i>Add Reply
+      </div>
+      <div class="card-body">
+        <form method="post" action="{% url 'tickets:ticket_comment' ticket.id %}">
+          {% csrf_token %}
+          <textarea
+            name="comment"
+            rows="4"
+            class="form-control"
+            placeholder="Write a reply..."
+            required></textarea>
+
+          <button type="submit" class="btn btn-primary btn-sm mt-3">
+            <i class="bi bi-send me-1"></i>Post Reply
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="col-12 col-lg-4">
+
+    <!-- Ticket Meta -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-header bg-white fw-semibold small">
+        <i class="bi bi-info-circle me-1"></i>Ticket Details
+      </div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Queue</span>
+          <span>{{ ticket.Queue }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Owner</span>
+          <span>{{ ticket.Owner|default:"Unassigned" }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Status</span>
+          <span>{{ ticket.Status }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Priority</span>
+          <span>{{ ticket.Priority }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Created</span>
+          <span>{{ ticket.Created }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Updated</span>
+          <span>{{ ticket.LastUpdated }}</span>
+        </li>
+        {% if request.user.userprofile.is_support and ticket.Owner == request.user.email %}
+        <li class="list-group-item">
+          <form method="post" action="{% url 'tickets:ticket_update_status' ticket.id %}" class="d-flex gap-2">
+            {% csrf_token %}
+            <select name="status" class="form-select form-select-sm">
+              <option value="open" {% if ticket.Status=="open" %}selected{% endif %}>Open</option>
+              <option value="resolved" {% if ticket.Status=="resolved" %}selected{% endif %}>Resolved</option>
+              <option value="pending" {% if ticket.Status=="pending" %}selected{% endif %}>Pending</option>
+            </select>
+            <button type="submit" class="btn btn-success btn-sm">Update</button>
+          </form>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
